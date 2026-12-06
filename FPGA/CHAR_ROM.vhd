@@ -2,7 +2,7 @@ library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
-entity rom_17_strings_slv is
+entity CHAR_RAM is
   generic (
     STR_LEN   : natural := 16;   -- all strings are 16 chars
     STR_COUNT : natural := 17    -- total strings
@@ -12,9 +12,9 @@ entity rom_17_strings_slv is
     addr   : in  std_logic_vector(8 downto 0);  -- 0..271 (9 bits)
     o_char : out std_logic_vector(6 downto 0)   -- 7-bit ASCII
   );
-end entity;
+end CHAR_RAM;
 
-architecture rtl of rom_17_strings_slv is
+architecture RTL of CHAR_RAM is
 
   constant ROM_SIZE : natural := STR_LEN * STR_COUNT;
 
@@ -96,4 +96,4 @@ begin
     end if;
   end process;
 
-end rtl;
+end RTL;
