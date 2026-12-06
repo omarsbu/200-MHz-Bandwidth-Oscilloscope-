@@ -40,10 +40,10 @@ entity VGA_GRID_GENERATOR is
 end VGA_GRID_GENERATOR;
 
 architecture MIXED of VGA_GRID_GENERATOR is
-    constant GRID_HEIGHT : natural := 250; -- Number of vertical pixels in the waveform
-    constant GRID_WIDTH : natural  := 400; -- Number of horizontal pixels in the waveform
-    constant V_PER_DIV : natural   := 25;  -- Number of pixels per vertical division (10 divisions)
-    constant T_PER_DIV : natural   := 40;  -- Number of pixels per horizontal division (10 divisions)
+    constant GRID_HEIGHT : natural := 350; -- Number of vertical pixels in the waveform
+    constant GRID_WIDTH : natural  := 500; -- Number of horizontal pixels in the waveform
+    constant V_PER_DIV : natural   := 35;  -- Number of pixels per vertical division (10 divisions)
+    constant T_PER_DIV : natural   := 50;  -- Number of pixels per horizontal division (10 divisions)
     
     type grid_lut is array (0 to 10) of integer range 0 to 512;
     
@@ -76,50 +76,40 @@ architecture MIXED of VGA_GRID_GENERATOR is
         (9  * T_PER_DIV) - 1,
         (10 * T_PER_DIV) - 1
     );
-   
-    -- Function to check membership in LUT
-    function in_lut(val : integer; lut : grid_lut) return boolean is
-    begin
-        for i in lut'range loop
-            if val = lut(i) then
-                return true;
-            end if;
-        end loop;
-        return false;
-    end function;
-    
+
     signal row : std_logic_vector(9 downto 0);
     signal column : std_logic_vector(9 downto 0);
     signal grid_compare, grid_region, grid_on : std_logic;    
     signal rgb, rgb_reg : std_logic_vector(11 downto 0); 
 begin   
-    process(i_clk)
-    begin
-    if rising_edge(i_clk) then   		      
-        if i_clk_enable = '1' then
-            rgb_reg <= rgb;
-        end if;
-    end if;
-    end process;
 
-    row <= i_row;
-    column <= i_column;
+    row <= std_logic_vector(unsigned(i_row) - to_unsigned(80,10));
+    column <= std_logic_vector(unsigned(i_column) - to_unsigned(48,10));
+    
+    process(column, row)
+        variable cmp : std_logic := '0';
+    begin
+        cmp := '0';  -- reset before loop
+        for i in 0 to 10 loop
+            if to_integer(unsigned(column)) = grid_cols(i) or 
+               to_integer(unsigned(row)) = grid_rows(i) then
+                cmp := '1';
+            end if;
+        end loop;
+        grid_compare <= cmp;  -- assign once at the end
+    end process;
         
-    grid_compare <= '1' when in_lut(to_integer(unsigned(row)), grid_rows) or
-                               in_lut(to_integer(unsigned(column)), grid_cols)
-                    else '0';
     grid_region <= '1' when to_integer(unsigned(row)) < GRID_HEIGHT and
                             to_integer(unsigned(column)) < GRID_WIDTH
                     else '0';
-    
-    grid_on <= grid_compare and grid_region;
-               
+                   
     -- Display yellow pixel for sample, white pixel for grid line, and black pixel for background
     with grid_on select
         rgb <= 
             x"555" when '1',   -- White pixel
             x"000" when others; -- Black pixel  (default case)
-    
+
+    grid_on <= grid_compare and grid_region;
     o_grid_on <= grid_on;
-    o_rgb <= rgb_reg;
+    o_rgb <= rgb;
 end MIXED;
